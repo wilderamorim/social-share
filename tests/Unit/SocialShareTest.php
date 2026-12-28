@@ -128,7 +128,7 @@ class SocialShareTest extends TestCase
 
     public function test_share_on_email(): void
     {
-        $expectation = 'mailto:?subject=Build software better, together&body=https%3A%2F%2Fgithub.com';
+        $expectation = 'mailto:?subject=Build%20software%20better%2C%20together&body=https%3A%2F%2Fgithub.com';
 
         $this->assertEquals(
             $expectation,
@@ -138,7 +138,7 @@ class SocialShareTest extends TestCase
 
     public function test_share_on_email_with_recipient_email(): void
     {
-        $expectation = 'mailto:john.doe@domain.com?subject=Build software better, together&body=https%3A%2F%2Fgithub.com';
+        $expectation = 'mailto:john.doe@domain.com?subject=Build%20software%20better%2C%20together&body=https%3A%2F%2Fgithub.com';
 
         $this->assertEquals(
             $expectation,
@@ -146,5 +146,37 @@ class SocialShareTest extends TestCase
                 recipientEmail: 'john.doe@domain.com',
             ),
         );
+    }
+
+    public function test_email_title_cannot_add_headers_or_break_out_of_html(): void
+    {
+        new SocialShare(url: 'https://github.com', text: 'Fish & chips&bcc=x@evil.com"><script>');
+
+        $link = SocialShare::email();
+
+        $this->assertSame(
+            'mailto:?subject=Fish%20%26%20chips%26bcc%3Dx%40evil.com%22%3E%3Cscript%3E&body=https%3A%2F%2Fgithub.com',
+            $link,
+        );
+    }
+
+    public function test_email_recipient_cannot_add_headers(): void
+    {
+        $link = self::$socialShare::email(recipientEmail: 'a@b.com,c@d.com?bcc=x@evil.com"');
+
+        $this->assertStringStartsWith('mailto:a@b.com,c@d.com%3Fbcc%3Dx@evil.com%22?subject=', $link);
+    }
+
+    public function test_twitter_without_username_raises_no_deprecation(): void
+    {
+        set_error_handler(static function (int $level, string $message): never {
+            throw new \ErrorException($message, 0, $level);
+        });
+
+        try {
+            $this->assertStringEndsWith('&via=', self::$socialShare::twitter());
+        } finally {
+            restore_error_handler();
+        }
     }
 }
