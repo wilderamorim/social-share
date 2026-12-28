@@ -11,14 +11,18 @@ use InvalidArgumentException;
  */
 final readonly class Page
 {
+    /** Any space, separator or invisible character, in any script. */
+    private const BLANK = '\s\p{Z}\p{C}';
+
     public function __construct(
         public string $url,
         public string $title,
     ) {
         self::assertWebAddress($url, 'url');
 
-        if (trim($title) === '') {
-            throw new InvalidArgumentException('The title cannot be empty.');
+        // preg_match() returns false for invalid UTF-8, so that is refused too.
+        if (preg_match('/[^' . self::BLANK . ']/u', $title) !== 1) {
+            throw new InvalidArgumentException('The title must be non-empty UTF-8 text.');
         }
     }
 
@@ -154,7 +158,7 @@ final readonly class Page
 
     private static function assertWebAddress(string $address, string $field): void
     {
-        $parts = preg_match('/[\s\x00-\x1F\x7F]/', $address) === 0 ? parse_url($address) : false;
+        $parts = preg_match('/[' . self::BLANK . ']/u', $address) === 0 ? parse_url($address) : false;
 
         if (
             $parts === false
@@ -184,7 +188,7 @@ final readonly class Page
     {
         $tag = ltrim($hashtag, '#');
 
-        if ($tag === '' || preg_match('/[\s,]/', $tag) === 1) {
+        if ($tag === '' || preg_match('/[,' . self::BLANK . ']/u', $tag) !== 0) {
             throw new InvalidArgumentException('A hashtag cannot be empty or contain spaces or commas.');
         }
 
@@ -199,8 +203,8 @@ final readonly class Page
 
         $digits = str_replace([' ', '+', '(', ')', '-', '.'], '', $phone);
 
-        if (preg_match('/^\d{8,15}$/D', $digits) !== 1) {
-            throw new InvalidArgumentException('The phone must be an international number with 8 to 15 digits.');
+        if (preg_match('/^[1-9]\d{7,14}$/D', $digits) !== 1) {
+            throw new InvalidArgumentException('The phone must be an international number (8 to 15 digits, no leading zero).');
         }
 
         return $digits;
@@ -219,8 +223,10 @@ final readonly class Page
                 throw new InvalidArgumentException('Every recipient must be a valid email address.');
             }
 
-            // "@" stays readable; anything else that is not unreserved could add headers.
-            return str_replace('%40', '@', rawurlencode($address));
+            // Only the separating "@" stays readable; anything else that is not unreserved could add headers.
+            $at = (int) strrpos($address, '@');
+
+            return rawurlencode(substr($address, 0, $at)) . '@' . rawurlencode(substr($address, $at + 1));
         }, explode(',', $to));
 
         return implode(',', $addresses);

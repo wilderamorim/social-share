@@ -67,6 +67,11 @@ final class OptionsTest extends TestCase
         self::assertStringStartsWith('mailto:a%26b@c.com?subject=', $this->page()->email(to: 'a&b@c.com'));
     }
 
+    public function test_email_encodes_an_at_sign_inside_a_quoted_local_part(): void
+    {
+        self::assertStringStartsWith('mailto:%22a%40x%22@c.com?', $this->page()->email(to: '"a@x"@c.com'));
+    }
+
     /** @return iterable<string, array{Closure(Page): string}> */
     public static function invalidOptions(): iterable
     {
@@ -77,6 +82,9 @@ final class OptionsTest extends TestCase
         yield 'empty hashtag' => [static fn(Page $p) => $p->x(hashtags: [''])];
         yield 'hashtag with comma' => [static fn(Page $p) => $p->x(hashtags: ['a,b'])];
         yield 'hashtag with space' => [static fn(Page $p) => $p->x(hashtags: ['a b'])];
+        yield 'hashtag with non-breaking space' => [static fn(Page $p) => $p->x(hashtags: ["a\u{00A0}b"])];
+        yield 'hashtag with ideographic space' => [static fn(Page $p) => $p->x(hashtags: ["a\u{3000}b"])];
+        yield 'phone with leading zeros' => [static fn(Page $p) => $p->whatsapp(phone: '0055 32 99999 8888')];
         yield 'short phone' => [static fn(Page $p) => $p->whatsapp(phone: '123')];
         yield 'phone with letters' => [static fn(Page $p) => $p->whatsapp(phone: '55abc999999')];
         yield 'only plus' => [static fn(Page $p) => $p->whatsapp(phone: '+')];

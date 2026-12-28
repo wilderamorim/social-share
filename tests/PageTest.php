@@ -90,6 +90,11 @@ final class PageTest extends TestCase
         yield 'newline' => ["https://example.com/\n", 't'];
         yield 'empty title' => ['https://example.com', ''];
         yield 'blank title' => ['https://example.com', " \n "];
+        yield 'unicode blank title' => ['https://example.com', "\u{00A0}\u{3000}\u{200B}\f"];
+        yield 'title not utf-8' => ['https://example.com', "\xff"];
+        yield 'non-breaking space in url' => ["https://example.com/a\u{00A0}b", 't'];
+        yield 'line separator in url' => ["https://example.com/a\u{2028}b", 't'];
+        yield 'url not utf-8' => ["https://\xff.com/", 't'];
     }
 
     #[DataProvider('invalidPages')]
