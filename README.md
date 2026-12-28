@@ -1,88 +1,90 @@
-# SocialShare @ElePHPant
+# Social Share
 
-[![Maintainer](http://img.shields.io/badge/maintainer-@wilderamorim-blue.svg?style=flat-square)](https://twitter.com/WilderAmorim)
-[![Source Code](http://img.shields.io/badge/source-wilderamorim/social-share-blue.svg?style=flat-square)](https://github.com/wilderamorim/social-share)
-[![PHP from Packagist](https://img.shields.io/packagist/php-v/elephpant/social-share.svg?style=flat-square)](https://packagist.org/packages/elephpant/social-share)
-[![Latest Version](https://img.shields.io/github/release/wilderamorim/social-share.svg?style=flat-square)](https://github.com/wilderamorim/social-share/releases)
-[![Software License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
-[![Build](https://img.shields.io/scrutinizer/build/g/wilderamorim/social-share.svg?style=flat-square)](https://scrutinizer-ci.com/g/wilderamorim/social-share)
-[![Quality Score](https://img.shields.io/scrutinizer/g/wilderamorim/social-share.svg?style=flat-square)](https://scrutinizer-ci.com/g/wilderamorim/social-share)
-[![Total Downloads](https://img.shields.io/packagist/dt/elephpant/social-share.svg?style=flat-square)](https://packagist.org/packages/elephpant/social-share)
+[![CI](https://github.com/wilderamorim/social-share/actions/workflows/ci.yml/badge.svg)](https://github.com/wilderamorim/social-share/actions/workflows/ci.yml)
+[![Latest Version](https://img.shields.io/packagist/v/elephpant/social-share.svg)](https://packagist.org/packages/elephpant/social-share)
+[![PHP](https://img.shields.io/packagist/php-v/elephpant/social-share.svg)](https://packagist.org/packages/elephpant/social-share)
+[![Downloads](https://img.shields.io/packagist/dt/elephpant/social-share.svg)](https://packagist.org/packages/elephpant/social-share)
+[![License](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 
-###### A simple way to generate social share links.
-
-Um jeito simples de gerar links de compartilhamento social.
-
-### Highlights
-
-- Simple installation (Instalação simples)
-- Composer ready and PSR-2 compliant (Pronto para o composer e compatível com PSR-2)
-
-### Available services
-
-* Facebook
-* Twitter
-* LinkedIn
-* Pinterest
-* WhatsApp
-* Telegram
-* Reddit
-* Email
-
-## Installation
-
-SocialShare is available via Composer:
-
-```bash
-"elephpant/social-share": "2.0.*"
-```
-
-or run
+Share links for eleven networks, from a URL and a title. No dependencies, no JavaScript, no tracking scripts.
+Works in plain PHP and in any framework.
 
 ```bash
 composer require elephpant/social-share
 ```
 
-## Documentation
-
-###### For details on how to use, see a sample folder in the component directory. In it you will have an example of using the class. It works like this:
-
-Para mais detalhes sobre como usar, veja uma pasta de exemplo no diretório do componente. Nela terá um exemplo de uso da classe. Ele funciona assim:
-
-##### Basic Usage:
+## Usage
 
 ```php
-<?php
-require __DIR__ . '/../vendor/autoload.php';
+use ElePHPant\SocialShare\Share;
 
-use ElePHPant\SocialShare\SocialShare;
+$page = Share::page('https://example.com/post', 'My post');
 
-// [required] $url, [required] $text
-$share = new SocialShare('https://github.com', 'Build software better, together');
-?>
-
-<ul>
-    <li><a href="<?= $share::facebook(); ?>" target="_blank">Facebook</a></li>
-    <li><a href="<?= $share::twitter(/* $username */); ?>" target="_blank">Twitter</a></li>
-    <li><a href="<?= $share::linkedin(/* $summary, $source */); ?>" target="_blank">LinkedIn</a></li>
-    <li><a href="<?= $share::pinterest(/* $image */); ?>" target="_blank">Pinterest</a></li>
-    <li><a href="<?= $share::whatsapp(); ?>" target="_blank">WhatsApp</a></li>
-    <li><a href="<?= $share::telegram(); ?>" target="_blank">Telegram</a></li>
-    <li><a href="<?= $share::reddit(); ?>" target="_blank">Reddit</a></li>
-    <li><a href="<?= $share::email(/* $recipientEmail */); ?>" target="_blank">Email</a></li>
-</ul>
+$page->whatsapp();   // https://wa.me/?text=My%20post%20https%3A%2F%2Fexample.com%2Fpost
 ```
 
-## Contributing
+All of them at once:
 
-Please see [CONTRIBUTING](https://github.com/wilderamorim/social-share/blob/master/CONTRIBUTING.md) for details.
+```php
+<?php foreach ($page->links() as $link): ?>
+    <a href="<?= htmlspecialchars($link->url) ?>"><?= $link->name ?></a>
+<?php endforeach ?>
+```
 
-## Credits
+In Blade:
 
-- [Wilder Amorim](https://github.com/wilderamorim) (Developer)
-- [Agência Uebi](https://www.uebi.com.br) (Team)
-- [All Contributors](https://github.com/wilderamorim/social-share/contributors) (This Rock)
+```blade
+@foreach (\ElePHPant\SocialShare\Share::page(url()->current(), $post->title)->links() as $link)
+    <a href="{{ $link->url }}">{{ $link->name }}</a>
+@endforeach
+```
+
+Only the ones you want, in your order:
+
+```php
+use ElePHPant\SocialShare\Network;
+
+$page->links(Network::WhatsApp, Network::X, Network::Bluesky);
+```
+
+## Networks and options
+
+| Method | Options | Notes |
+|---|---|---|
+| `facebook()` | | |
+| `x()` | `via`, `hashtags` | `x(via: 'handle', hashtags: ['php'])` |
+| `linkedin()` | | LinkedIn takes only the address |
+| `whatsapp()` | `phone` | `whatsapp(phone: '+55 32 99999-8888')` |
+| `telegram()` | | |
+| `bluesky()` | | |
+| `threads()` | | |
+| `mastodon()` | | The visitor picks the server |
+| `reddit()` | | |
+| `pinterest()` | `image` | `pinterest(image: 'https://example.com/a.jpg')` |
+| `email()` | `to`, `body` | `email(to: 'a@example.com', body: 'Look at this')` |
+
+`$page->link(Network::X)` gives the same URL as `$page->x()`.
+
+## Safety
+
+- Every value is percent-encoded, so a title cannot add mail headers or query parameters.
+- `url` and `image` must be absolute `http` or `https` addresses. Invalid input throws `InvalidArgumentException`.
+- Still escape the URL when you print it (`htmlspecialchars` or `{{ }}`): it contains `&`.
+
+The share addresses belong to each network. Facebook and LinkedIn do not document theirs, so they can change
+without notice.
+
+## Development
+
+```bash
+docker compose run --rm php composer install
+docker compose run --rm php composer test
+docker compose run --rm php composer stan
+docker compose run --rm -p 8000:8000 php php -S 0.0.0.0:8000 -t examples
+```
+
+Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 
-The MIT License (MIT). Please see [License File](https://github.com/wilderamorim/social-share/blob/master/LICENSE) for more information.
+MIT. Made by [Wilder Amorim](https://github.com/wilderamorim).
