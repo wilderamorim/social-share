@@ -11,7 +11,11 @@ class EmailShare implements ShareableInterface
 
     public function generateUrl(?string $recipientEmail = null): string
     {
-        $body = urlencode($this->context->getUrl());
-        return "mailto:{$recipientEmail}?subject={$this->context->getText()}&body={$body}";
+        // Keep "@" and "," readable; everything else could add headers or leave the href attribute.
+        $recipient = str_replace(['%40', '%2C'], ['@', ','], rawurlencode($recipientEmail ?? ''));
+        $subject = rawurlencode($this->context->getText());
+        $body = rawurlencode($this->context->getUrl());
+
+        return "mailto:{$recipient}?subject={$subject}&body={$body}";
     }
 }

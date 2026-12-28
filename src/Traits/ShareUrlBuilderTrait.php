@@ -18,6 +18,6 @@ trait ShareUrlBuilderTrait
 
     protected function formatUsername(?string $username): string
     {
-        return str_replace('@', '', $username);
+        return str_replace('@', '', $username ?? '');
     }
 }
